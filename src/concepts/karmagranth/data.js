@@ -9508,3 +9508,134 @@ export const karmaData = {
     }
   ]
 };
+
+// Udirna follows the same stage transitions as uday: a karma can be brought
+// forward only while it is in uday. The notes then identify the situations
+// where that otherwise available karma cannot undergo udirna.
+const udayRecords = karmaData.relationships.filter((record) => record.relationType === "uday");
+const udirnaUrl = `${karmaData.sources.kg2.url}#${karmaData.sources.kg2.sectionAnchors.udirna}`;
+const udirnaRecords = udayRecords.map((record) => ({
+  ...record,
+  id: record.id.replace(/^kg2-uday-/, "kg2-udirna-"),
+  relationType: "udirna",
+  sourceTerm: record.sourceTerm === "Anuday" ? "Anudirna" : record.sourceTerm === "Uday Vichhed" ? "Udirna Vichhed" : record.sourceTerm,
+  statement: record.statement?.replace(/uday/gi, "udirna"),
+  sourceHeading: record.sourceHeading?.replace(/^Uday/, "Udirna"),
+  sourceUrl: udirnaUrl,
+  verification: "derived-from-uday-and-udirna-notes",
+}));
+
+function udirnaException(node, stageId, throughGunasthanId, sourceTerm, displayNote, subStage = null) {
+  return {
+    id: `kg2-udirna-${stageId}-${node.id}-${subStage ? "final-avalika" : "exception"}`,
+    subtypeId: node.id,
+    sourceLabel: node.displayName || node.name,
+    sourceAnchor: node.sourceHeading,
+    sourceExcerpt: displayNote,
+    gunasthanId: stageId,
+    stageContext: null,
+    subStage,
+    relationType: "udirna",
+    sourceTerm,
+    state: "non-occurrence",
+    statement: "This karma is not available for udirna in this circumstance.",
+    sourceHeading: "Udirna > exceptions",
+    sourceUrl: udirnaUrl,
+    verification: "source-extracted",
+    ...(throughGunasthanId ? { throughGunasthanId } : {}),
+    displayNote,
+    displayLocation: `Gunasthan ${stageId.slice(1)}`,
+    ...(subStage ? { displayPeriod: subStage } : {}),
+  };
+}
+
+const nodeAncestors = (node) => {
+  const result = [];
+  let current = node;
+  while (current?.parentId) {
+    current = karmaData.nodes.find((item) => item.id === current.parentId);
+    if (current) result.unshift(current);
+  }
+  return result;
+};
+const leafNodes = karmaData.nodes.filter((node) => node.kind !== "type" && !karmaData.nodes.some((child) => child.parentId === node.id));
+const vedaniyaNodes = leafNodes.filter((node) => nodeAncestors(node).some((ancestor) => ancestor.sourceNumber === "3"));
+const manushyaAyushyaNodes = leafNodes.filter((node) => node.sourceNumber === "5.1.2");
+const udirnaExceptions = [
+  ...[...vedaniyaNodes, ...manushyaAyushyaNodes].map((node) => udirnaException(
+    node,
+    "g7",
+    "g13",
+    "Anudirna",
+    `${node.displayName || node.name} cannot undergo udirna from Gunasthan 7 onward because jeev is apramatt.`,
+  )),
+  ...leafNodes.map((node) => udirnaException(
+    node,
+    "g14",
+    null,
+    "Anudirna",
+    "No karma undergoes udirna in Gunasthan 14 because jeev does not perform yog.",
+  )),
+];
+
+// During the final avalika of Gunasthan 12, these 14 karmas have no later
+// karma available to bring forward. Give that interval a selectable stage.
+const gyanavarniyaAndAntarayaNodes = leafNodes.filter((node) => nodeAncestors(node).some((ancestor) => ["1", "8"].includes(ancestor.sourceNumber)));
+const darshanavarniyaNodes = leafNodes.filter((node) => node.sourceNumber && /^2\.[1-4]$/.test(node.sourceNumber));
+const finalAvalikaNodes = [...gyanavarniyaAndAntarayaNodes, ...darshanavarniyaNodes];
+udirnaExceptions.push(...finalAvalikaNodes.map((node) => udirnaException(
+  node,
+  "g12",
+  null,
+  "Anudirna",
+  "Udirna is unavailable in the final avalika of Gunasthan 12 because no karma remains due beyond one avalika.",
+  "Stage 3 · Final avalika",
+)));
+
+karmaData.relationships.push(...udirnaRecords, ...udirnaExceptions);
+karmaData.relationshipCounting.udirna = {
+  ...karmaData.relationshipCounting.uday,
+  sourceUrl: udirnaUrl,
+  note: "Udirna follows uday availability, with the exceptions documented in the Udirna section.",
+  mutuallyExclusiveActiveGroups: [],
+};
+const g12 = karmaData.gunasthans.find((stage) => stage.id === "g12");
+g12.subStageDetails.udirna = [
+  { label: "Stage 1", note: "Udirna is possible for karmas in uday." },
+  { label: "Stage 2", note: "Udirna is possible for karmas in uday, subject to the listed exceptions.", default: true },
+  { label: "Stage 3 · Final avalika", note: "Udirna is unavailable for the 14 listed Gyanavarniya, Darshanavarniya, and Antaraya karmas." },
+];
+
+const udirnaStageCounts = [
+  ["g1", "all", 117, 5, 0],
+  ["g2", "all", 111, 6, 5],
+  ["g3", "all", 100, 8, 14],
+  ["g4", "all", 104, 3, 15],
+  ["g5", "all", 87, 3, 32],
+  ["g6", "all", 81, 1, 40],
+  ["g7", "all", 73, 4, 45],
+  ["g8", "all", 69, 4, 49],
+  ["g9", "all", 63, 4, 55],
+  ["g10", "all", 57, 4, 61],
+  ["g11", "all", 56, 4, 62],
+  ["g12", "Stage 1", 54, 4, 64],
+  ["g12", "Stage 2", 52, 4, 66],
+  ["g12", "Stage 3 · Final avalika", 38, 18, 66],
+  ["g13", "all", 39, 3, 80],
+  ["g14", "all", 0, 12, 110],
+];
+karmaData.sourceCountRows.push(...udirnaStageCounts.map(([stageId, subStage, active, paused, stopped]) => ({
+  id: `udirna-count-${stageId}${subStage === "all" ? "" : `-${subStage.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}`}`,
+  relationType: "udirna",
+  stageId,
+  subStage,
+  active,
+  paused,
+  stopped,
+  sourceCount: 122,
+  sourceUrl: udirnaUrl,
+  sourceSection: "Udirna (122) count table",
+  verification: "source-image-transcribed",
+  ...(stageId === "g7" ? { countNote: "From Gunasthan 7 onward, two Vedaniya karmas and Manushya Ayushya remain in uday but cannot undergo udirna." } : {}),
+  ...(stageId === "g14" ? { countNote: "Udirna is not possible in Gunasthan 14 because there is no yog; the 12 karmas still in uday are counted as paused for udirna." } : {}),
+})));

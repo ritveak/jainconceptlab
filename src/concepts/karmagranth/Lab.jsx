@@ -89,7 +89,8 @@ function subStageDetailsFor(stageId, relationType) {
 }
 
 function defaultSubStage(stageId, relationType) {
-  return subStageDetailsFor(stageId, relationType).at(-1)?.label || 'all';
+  const subStages = subStageDetailsFor(stageId, relationType);
+  return subStages.find((detail) => detail.default)?.label || subStages.at(-1)?.label || 'all';
 }
 
 function selectedSubStageRange(stageId, subStage, relationType) {
@@ -296,8 +297,8 @@ function KarmaTreeNode({ node, depth, selectedId, selectedAncestors, expanded, o
 function KarmaTree({ roots, selectedId, selectedAncestors, expanded, onToggle, onSelect, onCollapseToLevelOne, onExpandAll, visibleNodeIds, filter, totalPossibleNodeIds, countSummary, displayMode, onChangeDisplayMode, onChangeSubStage }) {
   const countSum = countSummary?.sum || 0;
   const familyScoped = countSummary?.familyScoped;
-  const pausedLabel = familyScoped ? 'Paused entries' : filter?.relationType === 'bandh' ? 'Paused · Abandh' : 'Paused · Anuday';
-  const stoppedLabel = familyScoped ? 'Stopped entries' : filter?.relationType === 'bandh' ? 'Stopped · Bandh Vichhed' : 'Stopped · Uday Vichhed';
+  const pausedLabel = familyScoped ? 'Paused entries' : filter?.relationType === 'bandh' ? 'Paused · Abandh' : filter?.relationType === 'udirna' ? 'Paused · Anudirna' : 'Paused · Anuday';
+  const stoppedLabel = familyScoped ? 'Stopped entries' : filter?.relationType === 'bandh' ? 'Stopped · Bandh Vichhed' : filter?.relationType === 'udirna' ? 'Stopped · Udirna Vichhed' : 'Stopped · Uday Vichhed';
   const stageDetails = subStageDetailsFor(filter?.gunasthanId, filter?.relationType);
   const selectedSubStage = filter?.subStage === 'all' ? stageDetails.at(-1)?.label : filter?.subStage;
   return (
@@ -457,7 +458,7 @@ export default function KarmaGranthLab() {
             <button type="button" className="kg-reset" onClick={reset}>Reset view</button>
           </div>
           {filterOpen && <div className="kg-filter-panel">
-            <label>Relationship<select value={filterCategory} onChange={(event) => { const next = event.target.value; setFilterCategory(next); if (!next) setFilterStage(''); else if ((karmaData.terminalStages || []).some((stage) => stage.id === filterStage && !stage.relationTypes.includes(next))) setFilterStage('g14'); setFilterSubStage(defaultSubStage(filterStage, next)); }}><option value="">Choose relationship</option><option value="bandh">Bandh</option><option value="uday">Uday</option></select></label>
+            <label>Relationship<select value={filterCategory} onChange={(event) => { const next = event.target.value; setFilterCategory(next); if (!next) setFilterStage(''); else if ((karmaData.terminalStages || []).some((stage) => stage.id === filterStage && !stage.relationTypes.includes(next))) setFilterStage('g14'); setFilterSubStage(defaultSubStage(filterStage, next)); }}><option value="">Choose relationship</option><option value="bandh">Bandh</option><option value="uday">Uday</option><option value="udirna">Udirna</option></select></label>
             <label>Gunasthan / final stage<select value={filterStage} onChange={(event) => { const stageId = event.target.value; setFilterStage(stageId); setFilterSubStage(defaultSubStage(stageId, filterCategory)); }} disabled={!filterCategory}>{filterStage ? null : <option value="">Choose a stage</option>}{stageOptions.map((stage) => <option key={stage.id} value={stage.id} disabled={stage.relationTypes ? !stage.relationTypes.includes(filterCategory) : false}>{stage.number ? `${stage.number} · ` : ''}{stage.displayName || stage.name.replace(/^\d+\.?\s*/, '')}{stage.sourceContext ? ` · ${stage.sourceContext}` : ''}</option>)}</select></label>
             {activeFilter && <button type="button" className="kg-clear-filter" onClick={() => { setFilterCategory(''); setFilterStage(''); setFilterSubStage('all'); }}>Clear filter</button>}
             <p>Choose a count card to view Active, Paused, Stopped, or Total entries.</p>
