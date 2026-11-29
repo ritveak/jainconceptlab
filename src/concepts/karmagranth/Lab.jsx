@@ -348,26 +348,43 @@ function Inspector({ selectedNode, onSelectFilter }) {
       </div>
       <div className="kg-inspector-body">
         {selectedNode.summary && <section><h4>Overview</h4><p>{selectedNode.summary}</p><a className="kg-topic-link" href={selectedNode.sourceUrl} target="_blank" rel="noreferrer">Explore full notes on {path.join(' / ')} <span aria-hidden="true">↗</span></a></section>}
-        {grouped?.[0]?.records?.length > 0 ? (
+        {grouped.some((group) => group.records.length > 0) ? (
           <section>
             <h4>Relationships</h4>
             {grouped.map((group) => (
               <div className="kg-relation-group" key={group.id}>
                 <h5>{group.label}</h5>
-                {group.records.length ? group.records.map((record) => {
+                {group.records.length ? (() => {
+                  const pauseRecords = group.id === 'udirna' ? group.records.filter((record) => record.state === 'non-occurrence') : [];
+                  const records = pauseRecords.length > 1
+                    ? [...group.records.filter((record) => record.state !== 'non-occurrence'), { id: `merged-${group.id}-pause-stages`, state: 'merged-pauses', pauseRecords }]
+                    : group.records;
+                  return records.map((record) => {
+                if (record.state === 'merged-pauses') {
+                  return <div key={record.id} className="kg-record-row kg-record-row-merged">
+                    <span className="kg-record-main"><span className="kg-record-meta-label">Pause stages</span><strong>Anudirna</strong></span>
+                    <div className="kg-merged-pause-list">{record.pauseRecords.map((pauseRecord) => {
+                      const stage = pauseRecord.gunasthanId || 'g14';
+                      const stageDescription = pauseRecord.displayPeriod || pauseRecord.stageContext || stageLabel(stage);
+                      const stageDetail = pauseRecord.displayPeriod ? '' : pauseRecord.subStage ? ` · ${pauseRecord.subStage}` : '';
+                      return <div className="kg-merged-pause-item" key={pauseRecord.id}>
+                        <button type="button" className="kg-merged-pause-stage" onClick={() => onSelectFilter(pauseRecord)} aria-label={`Filter Karma View to Udirna pause at ${stageDescription}${stageDetail}`}>{stageDescription}{stageDetail}</button>
+                        {pauseRecord.displayNote && <small>{pauseRecord.displayNote}</small>}
+                      </div>;
+                    })}</div>
+                  </div>;
+                }
                 const stage = record.gunasthanId || 'g14';
-                const metaLabel = record.state === 'non-occurrence' ? 'Pause Stage' : record.state === 'cessation' ? 'Stop Stage' : 'Available Stage';
+                const metaLabel = record.state === 'non-occurrence' ? 'Pause Stage' : record.state === 'cessation' ? 'Stop Stage' : record.state === 'conditional' ? 'Special circumstance' : 'Available Stage';
                 const stageDescription = record.displayPeriod || record.stageContext || stageLabel(stage);
-                return <button key={record.id} 
-                className="kg-record-row" type="button" 
-                onClick={() => onSelectFilter(record)} 
-                aria-label={`Filter Karma View to ${group.label} at ${stageDescription}`} 
-                title={`Filter Karma View to ${group.label} at ${stageDescription}`}>
+                const stageDetail = record.displayPeriod ? '' : record.subStage ? ` · ${record.subStage}` : '';
+                return <div key={record.id} className="kg-record-row">
                   <span className="kg-record-main"><span className="kg-record-meta-label">{metaLabel}</span><strong>{record.sourceTerm}{record.state === 'unlocked' ? ' · unlocked' : ''}</strong></span>
-                  <span className="kg-record-stage">{stageDescription}{record.subStage ? ` · ${record.subStage}` : ''}</span>
+                  <button type="button" className="kg-merged-pause-stage" onClick={() => onSelectFilter(record)} aria-label={`Filter Karma View to ${group.label} at ${stageDescription}${stageDetail}`}>{stageDescription}{stageDetail}</button>
                   {record.displayNote && <small>{record.displayNote}</small>}
-                </button>;
-              }) : <p className="kg-muted">No entries.</p>}
+                </div>;
+                  });
+                })() : <p className="kg-muted">No entries.</p>}
             </div>
           ))}
         </section>) : (

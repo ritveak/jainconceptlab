@@ -9639,3 +9639,27 @@ karmaData.sourceCountRows.push(...udirnaStageCounts.map(([stageId, subStage, act
   ...(stageId === "g7" ? { countNote: "From Gunasthan 7 onward, two Vedaniya karmas and Manushya Ayushya remain in uday but cannot undergo udirna." } : {}),
   ...(stageId === "g14" ? { countNote: "Udirna is not possible in Gunasthan 14 because there is no yog; the 12 karmas still in uday are counted as paused for udirna." } : {}),
 })));
+
+const samyaktvaMohaniya = karmaData.nodes.find((node) => node.sourceNumber === "4.1.3");
+if (samyaktvaMohaniya) {
+  karmaData.relationships.push({
+    id: "kg2-udirna-samyaktva-kshayik-samyak-darshan-condition",
+    subtypeId: samyaktvaMohaniya.id,
+    sourceLabel: samyaktvaMohaniya.displayName,
+    sourceAnchor: samyaktvaMohaniya.sourceHeading,
+    sourceExcerpt: "Just an avalika before achieving Kshayik Samyak Darshan, Samyaktva Mohaniya may be in uday but cannot undergo udirna.",
+    gunasthanId: "g4",
+    stageContext: "Before Kshayik Samyak Darshan",
+    subStage: null,
+    relationType: "udirna",
+    sourceTerm: "Conditional Anudirna",
+    state: "conditional",
+    statement: "Udirna is not possible in this specific circumstance, even while the karma is in uday.",
+    sourceHeading: "Udirna > Mohaniya Karma exceptions",
+    sourceUrl: udirnaUrl,
+    verification: "source-extracted",
+    displayNote: "One avalika before achieving Kshayik Samyak Darshan, this karma may be in uday but cannot undergo udirna.",
+    displayLocation: "Before Kshayik Samyak Darshan",
+    displayPeriod: "One avalika before Kshayik Samyak Darshan",
+  });
+}
