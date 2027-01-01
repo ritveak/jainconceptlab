@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import ConceptHub from './components/layout/ConceptHub';
 import ConceptPage from './components/layout/ConceptPage';
 
@@ -9,6 +10,7 @@ export default function App() {
         <Route path="/" element={<ConceptHub />} />
         <Route path="/concept/:conceptId" element={<ConceptPage />} />
       </Routes>
+      <Analytics />
     </div>
   );
 }
